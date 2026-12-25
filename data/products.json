@@ -1,0 +1,66 @@
+[
+  {
+    "id": "1",
+    "name": "Áo thun cơ bản trắng",
+    "price": 120000,
+    "category": "áo thun",
+    "gender": "men",
+    "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+  },
+  {
+    "id": "2",
+    "name": "Jeans thắt lưng nam",
+    "price": 250000,
+    "category": "quần",
+    "gender": "men",
+    "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+  },
+  {
+    "id": "3",
+    "name": "Vest da cổ họa",
+    "price": 350000,
+    "category": "phụ kiện",
+    "gender": "men",
+    "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+  },
+  {
+    "id": "4",
+    "name": "Áo len len lengan dài",
+    "price": 320000,
+    "category": "áo thun",
+    "gender": "women",
+    "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+  },
+  {
+    "id": "5",
+    "name": "Quần jean slim fit",
+    "price": 280000,
+    "category": "quần",
+    "gender": "women",
+    "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+  },
+  {
+    "id": "6",
+    "name": "Áo khoác da mùa đông",
+    "price": 550000,
+    "category": "áo khoác",
+    "gender": "unisex",
+    "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+  },
+  {
+    "id": "7",
+    "name": "Quần short 스포티",
+    "price": 180000,
+    "category": "quần",
+    "gender": "men",
+    "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+  },
+  {
+    "id": "8",
+    "name": "Túi xách da nam",
+    "price": 420000,
+    "category": "phụ kiện",
+    "gender": "men",
+    "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+  }
+]

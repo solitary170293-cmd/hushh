@@ -1,0 +1,50 @@
+backend:
+  name: git-gateway
+  branch: main
+
+# Cho phép test CMS ngay ở máy local khi chạy `npx decap-server`
+local_backend: true
+
+# Tích hợp Cloudinary CDN làm thư viện quản lý ảnh/video
+media_library:
+  name: cloudinary
+  config:
+    cloud_name: bhmojwke
+    api_key: 548993534796644
+    default_transformations:
+      - - fetch_format: auto
+          quality: auto
+
+# Thư mục dự phòng theo yêu cầu bắt buộc của Decap schema
+media_folder: "assets/uploads"
+public_folder: "/assets/uploads"
+
+collections:
+  - name: "catalog"
+    label: "Quản lý Cửa hàng"
+    files:
+      - name: "products"
+        label: "Danh sách Sản phẩm"
+        file: "data/products.json"
+        format: "json"
+        fields:
+          - label: "Sản phẩm"
+            name: "items"
+            widget: "list"
+            summary: "{{fields.name}} - {{fields.price}}đ ({{fields.category}})"
+            fields:
+              - { label: "Mã SP (ID)", name: "id", widget: "string", hint: "Ví dụ: sp-01" }
+              - { label: "Tên sản phẩm", name: "name", widget: "string" }
+              - { label: "Giá (VNĐ)", name: "price", widget: "number", value_type: "int", min: 0 }
+              - { label: "Thể loại", name: "category", widget: "string", hint: "Ví dụ: Áo thun, Quần, Phụ kiện" }
+              - { label: "Ảnh sản phẩm", name: "imageUrl", widget: "image" }
+              - { label: "Video (Tùy chọn)", name: "videoUrl", widget: "file", required: false }
+              - { label: "Mô tả", name: "description", widget: "text", required: false }
+              - label: "Giới tính"
+                name: "gender"
+                widget: "select"
+                default: "unisex"
+                options:
+                  - { label: "Nam", value: "men" }
+                  - { label: "Nữ", value: "women" }
+                  - { label: "Unisex", value: "unisex" }

@@ -1,0 +1,15 @@
+# See http://github.com/sindresorhus/gitignore for more gitignore templates
+node_modules/
+*.log
+
+# Dependency directories
+/node_modules/
+/.packages/
+
+# Pure-FTPd sign-up
+# distribution
+/dist/
+
+# Miscellaneous
+/.babelrc
+/.editorconfig

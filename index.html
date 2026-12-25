@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop Quần Áo - Style Sành Đông</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <nav>
+        <div class="logo">
+          <span>👗</span> Fashion Việt
+        </div>
+        <ul class="nav-links">
+          <li><a href="#collections">Collections</a></li>
+          <li><a href="#men">Nam</a></li>
+          <li><a href="#women">Nữ</a></li>
+          <li><a href="#accessories">Phụ kiện</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero-content">
+        <h1>Phong cách mới nhất<br>chỉ dành cho bạn</h1>
+        <p>Sưu tầm đồ đẹp nhất từ toàn quốc, chất lượng đỉnh cao</p>
+        <a href="#collections" class="btn-primary">Xem tất cả sản phẩm</a>
+      </div>
+      <div class="hero-image">
+        <!-- Hero image sẽ được inject qua Cloudinary -->
+        <img src="https://res.cloudinary.com/demo/image/upload/sample.jpg" alt="Hero banner" class="hero-img">
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section class="filter-bar" id="filterBar">
+      <div class="container">
+        <div class="filter-group">
+          <label for="search">Tìm theo tên sản phẩm:</label>
+          <input type="text" id="search" placeholder="Nhập từ khóa...">
+        </div>
+        <div class="filter-group">
+          <label for="sort">Sắp xếp giá:</label>
+          <select id="sort">
+            <option value="default">Mặc định</option>
+            <option value="price-desc">Cao đến thấp</option>
+            <option value="price-asc">Thấp đến cao</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Thể loại:</label>
+          <select id="categoryFilter">
+            <option value="all">Tất cả</option>
+            <option value="ao-thun">Áo thun</option>
+            <option value="quan">Quần</option>
+            <option value="ao-khoac">Áo khoác</option>
+            <option value="phukien">Phụ kiện</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="products-grid" id="productsGrid">
+      <!-- Products will be rendered by JavaScript -->
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <span>👗</span> Fashion Việt
+          <p>© 2026 Fashion Việt. Tất cả quyền được bảo lưu.</p>
+        </div>
+        <ul class.footer-links>
+          <li><a href="#">Hướng dẫn mua hàng</a></li>
+          <li><a href="#">Chính sách trả đổi</a></li>
+          <li><a href="#">Liên hệ chúng tôi</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="scripts/main.js"></script>
+<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+<script>
+  if (window.netlifyIdentity) {
+    window.netlifyIdentity.on("init", user => {
+      if (!user) {
+        window.netlifyIdentity.on("login", () => {
+          document.location.href = "/admin/";
+        });
+      }
+    });
+  }
+</script>
+</body>
+</html>
