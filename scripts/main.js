@@ -1,5 +1,5 @@
 /* ==========================================
-   MAIN JAVASCRIPT - Fetch JSON, Dynamic Category Filter, Sort, Gallery & Hover Zoom
+   MAIN JAVASCRIPT - Hero 3s Slideshow, Filter, Sort, Multi-Image Gallery & Hover Zoom
    ========================================== */
 
 let products = [];
@@ -8,12 +8,18 @@ let activeGenderFilter = 'all';
 let currentGallery = [];
 let currentImageIndex = 0;
 
-/* Chuẩn hóa chuỗi tiếng Việt để so sánh chính xác (bỏ khoảng trắng thừa, không phân biệt hoa/thường) */
+// Biến trạng thái cho Hero Slideshow
+let heroSlides = [];
+let heroCurrentIndex = 0;
+let heroTimer = null;
+const HERO_INTERVAL_MS = 3000; // 3 giây đổi ảnh 1 lần
+
+/* Chuẩn hóa chuỗi tiếng Việt để so sánh chính xác */
 function normalizeText(str) {
   return String(str || '').trim().toLowerCase().normalize('NFC');
 }
 
-/* Tự động dò tìm đúng các phần tử điều khiển trên trang dù index.html đặt id khác nhau */
+/* Tự động dò tìm đúng các phần tử điều khiển trên trang */
 function getFilterElements() {
   const allSelects = Array.from(document.querySelectorAll('select'));
 
@@ -41,7 +47,7 @@ function getFilterElements() {
 
 /* Tự động gắn tham số tối ưu CDN nếu là ảnh Cloudinary */
 function optimizeCloudinaryUrl(url, width = 600) {
-  if (!url || typeof url !== 'string') return 'https://placehold.co/600x800?text=No+Image';
+  if (!url || typeof url !== 'string') return 'https://placehold.co/800x600?text=No+Image';
   if (!url.includes('res.cloudinary.com') || !url.includes('/upload/')) return url;
   if (url.includes('f_auto') || url.includes('q_auto')) return url;
   return url.replace('/upload/', `/upload/f_auto,q_auto,w_${width}/`);
@@ -71,10 +77,292 @@ function extractProductImages(item) {
   const uniqueImages = [...new Set(list.filter(Boolean))];
   return uniqueImages.length > 0
     ? uniqueImages
-    : ['https://placehold.co/600x800?text=No+Image'];
+    : ['https://placehold.co/800x600?text=No+Image'];
 }
 
-/* Tải dữ liệu sản phẩm và danh mục thể loại từ data/products.json */
+/* ================= HERO AUTO SLIDESHOW (3 GIÂY / MỀM MẠI) ================= */
+function injectHeroSliderStyles() {
+  if (document.getElementById('heroSliderCustomStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'heroSliderCustomStyles';
+  style.textContent = `
+    .hero-slideshow-box {
+      position: relative;
+      width: 100%;
+      max-width: 760px;
+      height: 420px;
+      margin: 14px auto 0;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.32);
+      background: #1a1a1a;
+      cursor: pointer;
+    }
+    @media (max-width: 768px) {
+      .hero-slideshow-box {
+        height: 270px;
+        border-radius: 10px;
+      }
+    }
+    .hero-slide-item {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.95s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.95s;
+      z-index: 1;
+    }
+    .hero-slide-item.active {
+      opacity: 1;
+      visibility: visible;
+      z-index: 2;
+    }
+    .hero-slide-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: scale(1.05);
+      transition: transform 3.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .hero-slide-item.active img {
+      transform: scale(1);
+    }
+    .hero-slide-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 28px 20px 16px;
+      background: linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0));
+      color: #fff;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .hero-caption-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+    .hero-caption-price {
+      font-size: 15px;
+      font-weight: 700;
+      background: rgba(231, 76, 60, 0.92);
+      padding: 4px 11px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .hero-dots {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 7px;
+      z-index: 4;
+    }
+    .hero-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      border: none;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      transition: all 0.35s ease;
+    }
+    .hero-dot.active {
+      width: 22px;
+      background: #fff;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+/* Tìm đúng khung ảnh khoanh đỏ trong khu vực Hero đầu trang */
+function locateHeroTarget() {
+  const grid = document.getElementById('productsGrid') || document.querySelector('.products-grid, #productGrid');
+
+  // 1. Ưu tiên tìm thẻ <img> nằm trong vùng Hero/Banner (trước danh sách sản phẩm và không nằm trong thanh logo header)
+  const allImgs = Array.from(document.querySelectorAll('img')).filter(img => {
+    if (grid && grid.contains(img)) return false;
+    if (img.closest('#productLightbox')) return false;
+    const navOrTopBar = img.closest('nav');
+    if (navOrTopBar) return false;
+    // Bỏ qua icon nhỏ ở góc logo nếu có
+    if (img.width > 0 && img.width < 80) return false;
+    return true;
+  });
+
+  if (allImgs.length > 0) {
+    const heroImg = allImgs[0];
+    const heroSection = heroImg.closest('section, .hero, .banner, .hero-section') || heroImg.parentElement?.parentElement;
+    return { targetImg: heroImg, heroSection };
+  }
+
+  // 2. Dự phòng: tìm khối .hero hoặc section đầu tiên phía dưới nút "Xem tất cả sản phẩm"
+  const heroSection = document.querySelector('.hero, .hero-section, .banner, main > section:first-child');
+  return { targetImg: null, heroSection };
+}
+
+/* Tạo danh sách slide từ các sản phẩm hiện có trên web */
+function buildHeroSlidesData(productList) {
+  const slides = [];
+  const seenUrls = new Set();
+
+  // Ưu tiên lấy các ảnh khác nhau trước để trình chiếu phong phú
+  productList.forEach(prod => {
+    (prod.images || [prod.imageUrl]).forEach(imgUrl => {
+      if (imgUrl && !seenUrls.has(imgUrl)) {
+        seenUrls.add(imgUrl);
+        slides.push({
+          imageUrl: imgUrl,
+          product: prod
+        });
+      }
+    });
+  });
+
+  // Trường hợp tất cả sản phẩm mẫu đang dùng chung 1 link ảnh demo, vẫn lấy tối đa 6 sản phẩm để thấy chuyển đổi tên & giá
+  if (slides.length <= 1 && productList.length > 1) {
+    return productList.slice(0, 8).map(prod => ({
+      imageUrl: prod.imageUrl,
+      product: prod
+    }));
+  }
+
+  return slides.slice(0, 12); // Giới hạn tối đa 12 slide nổi bật để trang nhẹ và mượt
+}
+
+function initHeroSlideshow(productList) {
+  if (!productList || productList.length === 0) return;
+
+  const { targetImg, heroSection } = locateHeroTarget();
+  if (!targetImg && !heroSection) return;
+
+  injectHeroSliderStyles();
+  heroSlides = buildHeroSlidesData(productList);
+  if (heroSlides.length === 0) return;
+
+  // Tạo hoặc tái sử dụng khung chứa Slideshow
+  let sliderBox = document.getElementById('heroAutoSlideshow');
+  if (!sliderBox) {
+    sliderBox = document.createElement('div');
+    sliderBox.id = 'heroAutoSlideshow';
+    sliderBox.className = 'hero-slideshow-box';
+
+    if (targetImg) {
+      // Giữ kích thước khung gốc nếu CSS cũ có thiết lập chiều rộng riêng
+      const parentEl = targetImg.parentElement;
+      targetImg.replaceWith(sliderBox);
+      if (parentEl && getComputedStyle(parentEl).overflow === 'hidden') {
+        sliderBox.style.margin = '0 auto';
+      }
+    } else if (heroSection) {
+      heroSection.appendChild(sliderBox);
+    }
+  }
+
+  // Đổ HTML các slide và nút chấm điều hướng
+  sliderBox.innerHTML = `
+    ${heroSlides.map((slide, idx) => `
+      <div class="hero-slide-item ${idx === 0 ? 'active' : ''}" data-index="${idx}">
+        <img src="${optimizeCloudinaryUrl(slide.imageUrl, 1200)}" alt="${slide.product.name}">
+        <div class="hero-slide-caption">
+          <div>
+            <p class="hero-caption-title">${slide.product.name}</p>
+          </div>
+          <span class="hero-caption-price">${formatCurrency(slide.product.price)}</span>
+        </div>
+      </div>
+    `).join('')}
+    ${heroSlides.length > 1 ? `
+      <div class="hero-dots">
+        ${heroSlides.map((_, idx) => `
+          <button type="button" class="hero-dot ${idx === 0 ? 'active' : ''}" data-dot="${idx}" aria-label="Slide ${idx + 1}"></button>
+        `).join('')}
+      </div>
+    ` : ''}
+  `;
+
+  heroCurrentIndex = 0;
+  syncHeroBackground(heroSection, heroSlides[0].imageUrl);
+
+  // Chuyển đến slide chỉ định
+  const goToSlide = (nextIdx) => {
+    if (heroSlides.length <= 1) return;
+    const total = heroSlides.length;
+    heroCurrentIndex = ((nextIdx % total) + total) % total;
+
+    sliderBox.querySelectorAll('.hero-slide-item').forEach((el, idx) => {
+      el.classList.toggle('active', idx === heroCurrentIndex);
+    });
+    sliderBox.querySelectorAll('.hero-dot').forEach((dot, idx) => {
+      dot.classList.toggle('active', idx === heroCurrentIndex);
+    });
+
+    syncHeroBackground(heroSection, heroSlides[heroCurrentIndex].imageUrl);
+  };
+
+  // Bộ đếm tự động 3 giây
+  const startAutoPlay = () => {
+    stopAutoPlay();
+    if (heroSlides.length > 1) {
+      heroTimer = setInterval(() => {
+        goToSlide(heroCurrentIndex + 1);
+      }, HERO_INTERVAL_MS);
+    }
+  };
+
+  const stopAutoPlay = () => {
+    if (heroTimer) {
+      clearInterval(heroTimer);
+      heroTimer = null;
+    }
+  };
+
+  // Click vào chấm tròn để chọn nhanh slide
+  sliderBox.querySelectorAll('.hero-dot').forEach(dot => {
+    dot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      goToSlide(Number(dot.dataset.dot));
+      startAutoPlay();
+    });
+  });
+
+  // Click trực tiếp vào ảnh slide sẽ mở Lightbox chi tiết sản phẩm đó
+  sliderBox.addEventListener('click', () => {
+    const activeSlide = heroSlides[heroCurrentIndex];
+    if (activeSlide && activeSlide.product) {
+      openLightbox(activeSlide.product);
+    }
+  });
+
+  // Tạm dừng khi rê chuột vào ngắm ảnh, chạy tiếp khi rời chuột
+  sliderBox.addEventListener('mouseenter', stopAutoPlay);
+  sliderBox.addEventListener('mouseleave', startAutoPlay);
+
+  startAutoPlay();
+}
+
+/* Đồng bộ mượt lớp ảnh nền mờ phía sau khu vực Hero (nếu section Hero đang dùng background-image) */
+function syncHeroBackground(heroSection, imgUrl) {
+  if (!heroSection || !imgUrl) return;
+  const computedBg = getComputedStyle(heroSection).backgroundImage;
+  if (computedBg && computedBg !== 'none' && computedBg.includes('url(')) {
+    heroSection.style.transition = 'background-image 0.9s ease-in-out';
+    heroSection.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url("${optimizeCloudinaryUrl(imgUrl, 1200)}")`;
+    heroSection.style.backgroundSize = 'cover';
+    heroSection.style.backgroundPosition = 'center';
+  }
+}
+
+/* ================= TẢI SẢN PHẨM & BỘ LỌC ================= */
 async function loadProducts() {
   const grid = document.getElementById('productsGrid') || document.querySelector('.products-grid, #productGrid');
   try {
@@ -82,7 +370,6 @@ async function loadProducts() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
 
-    // Đọc danh sách thể loại do Admin cấu hình
     if (Array.isArray(data.categories)) {
       configuredCategories = data.categories
         .map(c => (typeof c === 'string' ? c : c?.name))
@@ -105,6 +392,7 @@ async function loadProducts() {
       };
     });
 
+    initHeroSlideshow(products);
     rebuildCategoryDropdown();
     applyFilters();
   } catch (error) {
@@ -115,18 +403,15 @@ async function loadProducts() {
   }
 }
 
-/* Đồng bộ lại toàn bộ option của thẻ <select> Thể loại để khớp 100% với Admin & dữ liệu JSON */
 function rebuildCategoryDropdown() {
   const { categorySelect } = getFilterElements();
   if (!categorySelect) return;
 
-  // Gộp thể loại từ cấu hình Admin + thể loại thực tế đang có trong sản phẩm (tránh bỏ sót)
   const categoryMap = new Map();
   [...configuredCategories, ...products.map(p => p.category)].forEach(cat => {
     const clean = String(cat || '').trim();
     const key = normalizeText(clean);
     if (clean && !categoryMap.has(key)) {
-      // Viết hoa chữ cái đầu cho đẹp mắt
       const label = clean.charAt(0).toUpperCase() + clean.slice(1);
       categoryMap.set(key, label);
     }
@@ -134,7 +419,6 @@ function rebuildCategoryDropdown() {
 
   const previousValue = normalizeText(categorySelect.value);
 
-  // Xóa các option cứng bị sai value trong HTML cũ và tạo lại chuẩn xác
   categorySelect.innerHTML = '<option value="all">Tất cả</option>';
   categoryMap.forEach((label, key) => {
     const option = document.createElement('option');
@@ -143,7 +427,6 @@ function rebuildCategoryDropdown() {
     categorySelect.appendChild(option);
   });
 
-  // Giữ lại lựa chọn trước đó nếu vẫn tồn tại
   if (previousValue && previousValue !== 'all' && categoryMap.has(previousValue)) {
     categorySelect.value = previousValue;
   } else {
@@ -151,7 +434,6 @@ function rebuildCategoryDropdown() {
   }
 }
 
-/* Render danh sách sản phẩm ra lưới */
 function renderProducts(filteredProducts) {
   const grid = document.getElementById('productsGrid') || document.querySelector('.products-grid, #productGrid');
   if (!grid) return;
@@ -184,7 +466,6 @@ function renderProducts(filteredProducts) {
   addProductClickHandlers();
 }
 
-/* Nhận diện kiểu sắp xếp giá (hỗ trợ mọi kiểu value trong HTML cũ) */
 function sortByPrice(list, rawOrder, selectedText = '') {
   const sorted = [...list];
   const signal = `${rawOrder} ${selectedText}`.toLowerCase();
@@ -198,7 +479,6 @@ function sortByPrice(list, rawOrder, selectedText = '') {
   return sorted;
 }
 
-/* Kết hợp Tìm kiếm + Lọc thể loại + Lọc giới tính (menu trên) + Sắp xếp */
 function applyFilters() {
   const { searchInput, sortSelect, categorySelect } = getFilterElements();
 
@@ -215,7 +495,6 @@ function applyFilters() {
 
   let filtered = [...products];
 
-  // 1. Lọc theo từ khóa tìm kiếm
   if (searchText) {
     filtered = filtered.filter(p =>
       normalizeText(p.name).includes(searchText) ||
@@ -223,7 +502,6 @@ function applyFilters() {
     );
   }
 
-  // 2. Lọc theo thể loại
   const isAllCategory =
     !selectedCategoryVal ||
     selectedCategoryVal === 'all' ||
@@ -237,17 +515,14 @@ function applyFilters() {
     });
   }
 
-  // 3. Lọc theo giới tính (khi bấm Nam / Nữ trên thanh menu header)
   if (activeGenderFilter !== 'all') {
     filtered = filtered.filter(p => p.gender === activeGenderFilter || p.gender === 'unisex');
   }
 
-  // 4. Sắp xếp giá
   filtered = sortByPrice(filtered, sortOrder, sortText);
   renderProducts(filtered);
 }
 
-/* Khởi tạo sự kiện cho các ô lọc và thanh điều hướng trên cùng */
 function initFilters() {
   const { searchInput, sortSelect, categorySelect } = getFilterElements();
 
@@ -255,12 +530,11 @@ function initFilters() {
   if (sortSelect) sortSelect.addEventListener('change', applyFilters);
   if (categorySelect) {
     categorySelect.addEventListener('change', () => {
-      activeGenderFilter = 'all'; // Reset bộ lọc menu trên khi người dùng chủ động đổi dropdown
+      activeGenderFilter = 'all';
       applyFilters();
     });
   }
 
-  // Hỗ trợ thêm click vào menu Header: Collections / Nam / Nữ / Phụ kiện (nếu có)
   document.querySelectorAll('header a, nav a').forEach(link => {
     const label = normalizeText(link.textContent);
     if (['collections', 'tất cả', 'nam', 'nữ', 'phụ kiện'].includes(label)) {
