@@ -21,7 +21,7 @@
       "id": "1",
       "name": "Áo thun cơ bản trắng",
       "price": 120000,
-      "category": "áo thun",
+      "category": "Áo dài",
       "gender": "men",
       "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg",
       "gallery": [
@@ -34,7 +34,7 @@
       "id": "2",
       "name": "Jeans thắt lưng nam",
       "price": 250000,
-      "category": "quần",
+      "category": "Quần",
       "gender": "men",
       "imageUrl": "https://res.cloudinary.com/demo/image/upload/sample.jpg"
     },
