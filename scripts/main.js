@@ -211,22 +211,17 @@ function locateHeroTarget() {
 }
 
 /* Tạo danh sách slide từ các sản phẩm hiện có trên web */
+/* Tạo danh sách slide: mỗi sản phẩm lấy đúng 1 hình đại diện đầu tiên */
 function buildHeroSlidesData(productList) {
-  const slides = [];
-  const seenUrls = new Set();
+  if (!Array.isArray(productList)) return [];
 
-  // Ưu tiên lấy các ảnh khác nhau trước để trình chiếu phong phú
-  productList.forEach(prod => {
-    (prod.images || [prod.imageUrl]).forEach(imgUrl => {
-      if (imgUrl && !seenUrls.has(imgUrl)) {
-        seenUrls.add(imgUrl);
-        slides.push({
-          imageUrl: imgUrl,
-          product: prod
-        });
-      }
-    });
-  });
+  return productList
+    .filter(prod => prod && prod.imageUrl)
+    .map(prod => ({
+      imageUrl: prod.imageUrl, // Chỉ lấy tấm hình đầu tiên (ảnh đại diện chính)
+      product: prod
+    }));
+}
 
   // Trường hợp tất cả sản phẩm mẫu đang dùng chung 1 link ảnh demo, vẫn lấy tối đa 6 sản phẩm để thấy chuyển đổi tên & giá
   if (slides.length <= 1 && productList.length > 1) {
