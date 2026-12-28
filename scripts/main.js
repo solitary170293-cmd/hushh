@@ -518,4 +518,267 @@ function initFilters() {
   document.querySelectorAll('header a, nav a').forEach(link => {
     const label = normalizeText(link.textContent);
     if (['collections', 'tất cả', 'nam', 'nữ', 'phụ kiện'].includes(label)) {
-      link.add
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (label === 'nam') {
+          activeGenderFilter = 'men';
+          if (categorySelect) categorySelect.value = 'all';
+        } else if (label === 'nữ') {
+          activeGenderFilter = 'women';
+          if (categorySelect) categorySelect.value = 'all';
+        } else if (label === 'phụ kiện') {
+          activeGenderFilter = 'all';
+          if (categorySelect) categorySelect.value = 'phụ kiện';
+        } else {
+          activeGenderFilter = 'all';
+          if (categorySelect) categorySelect.value = 'all';
+        }
+        applyFilters();
+      });
+    }
+  });
+}
+
+/* ================= LIGHTBOX GALLERY & HOVER ZOOM ================= */
+function injectLightboxStyles() {
+  if (document.getElementById('lightboxCustomStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'lightboxCustomStyles';
+  style.textContent = `
+    #productLightbox {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: rgba(0, 0, 0, 0.85); align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    #lightboxCard {
+      background: #fff; color: #111; max-width: 920px; width: 100%; max-height: 92vh;
+      border-radius: 12px; overflow-y: auto; position: relative;
+      display: grid; grid-template-columns: minmax(300px, 1.25fr) minmax(260px, 1fr);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    @media (max-width: 720px) {
+      #lightboxCard { grid-template-columns: 1fr; }
+    }
+    .lb-media-col {
+      background: #f6f6f6; display: flex; flex-direction: column;
+      justify-content: space-between; padding: 16px; gap: 12px;
+    }
+    .lb-zoom-stage {
+      position: relative; width: 100%; height: 430px; overflow: hidden;
+      border-radius: 8px; background: #fff; display: flex;
+      align-items: center; justify-content: center; cursor: zoom-in;
+      border: 1px solid #eaeaea;
+    }
+    @media (max-width: 720px) {
+      .lb-zoom-stage { height: 320px; }
+    }
+    #lightboxImg {
+      width: 100%; height: 100%; object-fit: contain; display: block;
+      transition: transform 0.18s ease-out; transform-origin: center center;
+      user-select: none; -webkit-user-drag: none;
+    }
+    .lb-zoom-hint {
+      position: absolute; bottom: 10px; left: 10px;
+      background: rgba(0,0,0,0.55); color: #fff; font-size: 11px;
+      padding: 4px 9px; border-radius: 20px; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .lb-zoom-stage.is-zooming .lb-zoom-hint { opacity: 0; }
+    .lb-counter {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(0,0,0,0.6); color: #fff; font-size: 12px;
+      padding: 3px 10px; border-radius: 20px; pointer-events: none;
+    }
+    .lb-nav-btn {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      background: rgba(255,255,255,0.9); color: #111; border: 1px solid #ddd;
+      width: 36px; height: 36px; border-radius: 50%; font-size: 18px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18); z-index: 3;
+    }
+    .lb-nav-btn:hover { background: #111; color: #fff; }
+    #lbPrevBtn { left: 10px; }
+    #lbNextBtn { right: 10px; }
+    .lb-thumbs {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+    .lb-thumb-btn {
+      width: 64px; height: 64px; flex: 0 0 64px; border-radius: 6px;
+      overflow: hidden; border: 2px solid transparent; padding: 0;
+      cursor: pointer; background: #fff; opacity: 0.65; transition: all 0.15s;
+    }
+    .lb-thumb-btn:hover { opacity: 0.95; }
+    .lb-thumb-btn.active {
+      border-color: #c0392b; opacity: 1; box-shadow: 0 0 0 2px rgba(192,57,43,0.2);
+    }
+    .lb-thumb-btn img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function ensureLightboxExists() {
+  injectLightboxStyles();
+  let modal = document.getElementById('productLightbox');
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'productLightbox';
+  modal.innerHTML = `
+    <div id="lightboxCard">
+      <button id="lightboxClose" aria-label="Đóng" style="position: absolute; top: 12px; right: 14px; background: rgba(0,0,0,0.65); color: #fff; border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 20px; cursor: pointer; z-index: 5;">&times;</button>
+
+      <div class="lb-media-col">
+        <div class="lb-zoom-stage" id="lbZoomStage">
+          <span class="lb-counter" id="lbCounter">1 / 1</span>
+          <button type="button" class="lb-nav-btn" id="lbPrevBtn" aria-label="Ảnh trước">&#10094;</button>
+          <img id="lightboxImg" src="" alt="">
+          <button type="button" class="lb-nav-btn" id="lbNextBtn" aria-label="Ảnh kế">&#10095;</button>
+          <span class="lb-zoom-hint">🔍 Rê chuột lên ảnh để phóng to</span>
+        </div>
+        <div class="lb-thumbs" id="lbThumbs"></div>
+      </div>
+
+      <div style="padding: 28px 24px; display: flex; flex-direction: column; justify-content: center; gap: 12px;">
+        <span id="lightboxCategory" style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #666;"></span>
+        <h2 id="lightboxTitle" style="margin: 0; font-size: 24px; line-height: 1.3;"></h2>
+        <div id="lightboxPrice" style="font-size: 22px; font-weight: 700; color: #c0392b;"></div>
+        <p id="lightboxDesc" style="margin: 8px 0 0; color: #444; line-height: 1.6; font-size: 15px;"></p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const zoomStage = modal.querySelector('#lbZoomStage');
+  const mainImg = modal.querySelector('#lightboxImg');
+  const ZOOM_SCALE = 2.2;
+
+  const resetZoom = () => {
+    zoomStage.classList.remove('is-zooming');
+    mainImg.style.transform = 'scale(1)';
+    mainImg.style.transformOrigin = 'center center';
+  };
+
+  zoomStage.addEventListener('mousemove', (e) => {
+    if (e.target.closest('.lb-nav-btn')) {
+      resetZoom();
+      return;
+    }
+    const rect = zoomStage.getBoundingClientRect();
+    const xPercent = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPercent = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+
+    zoomStage.classList.add('is-zooming');
+    mainImg.style.transformOrigin = `${xPercent}% ${yPercent}%`;
+    mainImg.style.transform = `scale(${ZOOM_SCALE})`;
+  });
+
+  zoomStage.addEventListener('mouseleave', resetZoom);
+
+  modal.querySelector('#lbPrevBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    resetZoom();
+    setActiveGalleryImage(currentImageIndex - 1);
+  });
+
+  modal.querySelector('#lbNextBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    resetZoom();
+    setActiveGalleryImage(currentImageIndex + 1);
+  });
+
+  const closeModal = () => {
+    resetZoom();
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+  };
+
+  modal.querySelector('#lightboxClose').addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (modal.style.display !== 'flex') return;
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'ArrowLeft') setActiveGalleryImage(currentImageIndex - 1);
+    if (e.key === 'ArrowRight') setActiveGalleryImage(currentImageIndex + 1);
+  });
+
+  return modal;
+}
+
+function setActiveGalleryImage(index) {
+  if (!currentGallery.length) return;
+  const total = currentGallery.length;
+  currentImageIndex = ((index % total) + total) % total;
+
+  const modal = document.getElementById('productLightbox');
+  if (!modal) return;
+
+  const mainImg = modal.querySelector('#lightboxImg');
+  mainImg.src = optimizeCloudinaryUrl(currentGallery[currentImageIndex], 1600);
+
+  const counter = modal.querySelector('#lbCounter');
+  const prevBtn = modal.querySelector('#lbPrevBtn');
+  const nextBtn = modal.querySelector('#lbNextBtn');
+
+  counter.textContent = `${currentImageIndex + 1} / ${total}`;
+  counter.style.display = total > 1 ? 'block' : 'none';
+  prevBtn.style.display = total > 1 ? 'flex' : 'none';
+  nextBtn.style.display = total > 1 ? 'flex' : 'none';
+
+  modal.querySelectorAll('.lb-thumb-btn').forEach((btn, idx) => {
+    btn.classList.toggle('active', idx === currentImageIndex);
+  });
+}
+
+function openLightbox(product) {
+  const modal = ensureLightboxExists();
+  currentGallery = product.images && product.images.length
+    ? product.images
+    : extractProductImages(product);
+
+  modal.querySelector('#lightboxImg').alt = product.name;
+  modal.querySelector('#lightboxCategory').textContent = product.category;
+  modal.querySelector('#lightboxTitle').textContent = product.name;
+  modal.querySelector('#lightboxPrice').textContent = formatCurrency(product.price);
+  modal.querySelector('#lightboxDesc').textContent = product.description || 'Sản phẩm chính hãng, chất liệu thoáng mát, phom dáng chuẩn.';
+
+  const thumbsContainer = modal.querySelector('#lbThumbs');
+  if (currentGallery.length > 1) {
+    thumbsContainer.style.display = 'flex';
+    thumbsContainer.innerHTML = currentGallery.map((imgUrl, idx) => `
+      <button type="button" class="lb-thumb-btn ${idx === 0 ? 'active' : ''}" data-index="${idx}" aria-label="Xem ảnh ${idx + 1}">
+        <img src="${optimizeCloudinaryUrl(imgUrl, 160)}" alt="Ảnh ${idx + 1}">
+      </button>
+    `).join('');
+
+    thumbsContainer.querySelectorAll('.lb-thumb-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setActiveGalleryImage(Number(btn.dataset.index));
+      });
+    });
+  } else {
+    thumbsContainer.style.display = 'none';
+    thumbsContainer.innerHTML = '';
+  }
+
+  setActiveGalleryImage(0);
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function addProductClickHandlers() {
+  document.querySelectorAll('.product-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const product = products.find(p => String(p.id) === String(card.dataset.id));
+      if (product) openLightbox(product);
+    });
+  });
+}
+
+/* Khởi chạy */
+document.addEventListener('DOMContentLoaded', () => {
+  initFilters();
+  loadProducts();
+});
