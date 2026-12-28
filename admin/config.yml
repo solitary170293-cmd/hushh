@@ -24,10 +24,18 @@ collections:
     label: "Quản lý Cửa hàng"
     files:
       - name: "products"
-        label: "Danh sách Sản phẩm"
+        label: "Danh sách Sản phẩm & Thể loại"
         file: "data/products.json"
         format: "json"
         fields:
+          - label: "Bộ lọc Thể loại (Tạo danh sách chọn)"
+            name: "categories"
+            widget: "list"
+            summary: "{{fields.name}}"
+            hint: "Thêm hoặc sửa các thể loại tại đây (lưu lại để cập nhật vào menu chọn bên dưới)"
+            fields:
+              - { label: "Tên thể loại", name: "name", widget: "string" }
+
           - label: "Sản phẩm"
             name: "items"
             widget: "list"
@@ -36,7 +44,14 @@ collections:
               - { label: "Mã SP (ID)", name: "id", widget: "string", hint: "Ví dụ: sp-01" }
               - { label: "Tên sản phẩm", name: "name", widget: "string" }
               - { label: "Giá (VNĐ)", name: "price", widget: "number", value_type: "int", min: 0 }
-              - { label: "Thể loại", name: "category", widget: "string", hint: "Ví dụ: Áo thun, Quần, Phụ kiện" }
+              - label: "Thể loại"
+                name: "category"
+                widget: "relation"
+                collection: "catalog"
+                file: "products"
+                search_fields: ["categories.*.name"]
+                value_field: "categories.*.name"
+                display_fields: ["categories.*.name"]
               - { label: "Ảnh đại diện chính", name: "imageUrl", widget: "image" }
               - label: "Album ảnh chi tiết (Nhiều ảnh)"
                 name: "gallery"

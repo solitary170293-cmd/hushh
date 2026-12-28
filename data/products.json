@@ -1,4 +1,10 @@
 {
+  "categories": [
+    { "name": "Áo thun" },
+    { "name": "Quần" },
+    { "name": "Áo khoác" },
+    { "name": "Phụ kiện" }
+  ],
   "items": [
     {
       "id": "1",
