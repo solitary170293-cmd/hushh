@@ -1,9 +1,20 @@
 {
   "categories": [
-    { "name": "Áo thun" },
-    { "name": "Quần" },
-    { "name": "Áo khoác" },
-    { "name": "Phụ kiện" }
+    {
+      "name": "Áo thun"
+    },
+    {
+      "name": "Quần"
+    },
+    {
+      "name": "Áo khoác"
+    },
+    {
+      "name": "Phụ kiện"
+    },
+    {
+      "name": "Áo dài"
+    }
   ],
   "items": [
     {
