@@ -1,8 +1,10 @@
 /* ==========================================
-   MAIN JAVASCRIPT - Fetch JSON, Filter, Sort & Lightbox
+   MAIN JAVASCRIPT - Fetch JSON, Filter, Sort, Multi-Image Gallery & Hover Zoom
    ========================================== */
 
 let products = [];
+let currentGallery = [];
+let currentImageIndex = 0;
 
 /* Tự động gắn tham số tối ưu CDN nếu là ảnh Cloudinary */
 function optimizeCloudinaryUrl(url, width = 600) {
@@ -18,6 +20,31 @@ function formatCurrency(amount) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num);
 }
 
+/* Gom ảnh chính (imageUrl) và danh sách ảnh phụ (gallery) thành mảng duy nhất không trùng lặp */
+function extractProductImages(item) {
+  const list = [];
+
+  if (item.imageUrl && typeof item.imageUrl === 'string') {
+    list.push(item.imageUrl.trim());
+  }
+
+  if (Array.isArray(item.gallery)) {
+    item.gallery.forEach(entry => {
+      if (typeof entry === 'string' && entry.trim()) {
+        list.push(entry.trim());
+      } else if (entry && typeof entry === 'object' && typeof entry.image === 'string' && entry.image.trim()) {
+        list.push(entry.image.trim());
+      }
+    });
+  }
+
+  // Khử trùng lặp URL và đảm bảo luôn có ít nhất 1 ảnh
+  const uniqueImages = [...new Set(list.filter(Boolean))];
+  return uniqueImages.length > 0
+    ? uniqueImages
+    : ['https://placehold.co/600x800?text=No+Image'];
+}
+
 /* Tải dữ liệu sản phẩm từ data/products.json */
 async function loadProducts() {
   const grid = document.getElementById('productsGrid');
@@ -26,15 +53,19 @@ async function loadProducts() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
 
-    // Hỗ trợ cả mảng JSON cũ [...] lẫn cấu trúc chuẩn Decap CMS { items: [...] }
     const rawItems = Array.isArray(data) ? data : (data.items || data.products || []);
 
-    products = rawItems.map((item, idx) => ({
-      ...item,
-      id: String(item.id ?? idx + 1),
-      price: Number(item.price) || 0,
-      category: item.category || 'Khác'
-    }));
+    products = rawItems.map((item, idx) => {
+      const images = extractProductImages(item);
+      return {
+        ...item,
+        id: String(item.id ?? idx + 1),
+        price: Number(item.price) || 0,
+        category: item.category || 'Khác',
+        imageUrl: images[0],
+        images
+      };
+    });
 
     populateCategoryDropdown(products);
     applyFilters();
@@ -75,18 +106,25 @@ function renderProducts(filteredProducts) {
     return;
   }
 
-  grid.innerHTML = filteredProducts.map((product) => `
-    <article class="product-card" data-id="${product.id}" data-category="${product.category}" data-price="${product.price}" style="cursor: pointer;">
-      <div class="product-image">
-        <img src="${optimizeCloudinaryUrl(product.imageUrl, 600)}" alt="${product.name}" loading="lazy">
-      </div>
-      <div class="product-info">
-        <h3>${product.name}</h3>
-        <div class="product-price">${formatCurrency(product.price)}</div>
-        <span class="product-category">${product.category}</span>
-      </div>
-    </article>
-  `).join('');
+  grid.innerHTML = filteredProducts.map((product) => {
+    const photoCountBadge = product.images && product.images.length > 1
+      ? `<span style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.65); color:#fff; font-size:11px; padding:2px 8px; border-radius:12px;">+${product.images.length} ảnh</span>`
+      : '';
+
+    return `
+      <article class="product-card" data-id="${product.id}" data-category="${product.category}" data-price="${product.price}" style="cursor: pointer;">
+        <div class="product-image" style="position: relative;">
+          <img src="${optimizeCloudinaryUrl(product.imageUrl, 600)}" alt="${product.name}" loading="lazy">
+          ${photoCountBadge}
+        </div>
+        <div class="product-info">
+          <h3>${product.name}</h3>
+          <div class="product-price">${formatCurrency(product.price)}</div>
+          <span class="product-category">${product.category}</span>
+        </div>
+      </article>
+    `;
+  }).join('');
 
   addProductClickHandlers();
 }
@@ -137,24 +175,108 @@ function initFilters() {
   if (categorySelect) categorySelect.addEventListener('change', applyFilters);
 }
 
-/* ================= LIGHTBOX MODAL ================= */
+/* ================= LIGHTBOX GALLERY & HOVER ZOOM ================= */
+function injectLightboxStyles() {
+  if (document.getElementById('lightboxCustomStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'lightboxCustomStyles';
+  style.textContent = `
+    #productLightbox {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: rgba(0, 0, 0, 0.85); align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    #lightboxCard {
+      background: #fff; color: #111; max-width: 920px; width: 100%; max-height: 92vh;
+      border-radius: 12px; overflow-y: auto; position: relative;
+      display: grid; grid-template-columns: minmax(300px, 1.25fr) minmax(260px, 1fr);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    @media (max-width: 720px) {
+      #lightboxCard { grid-template-columns: 1fr; }
+    }
+    .lb-media-col {
+      background: #f6f6f6; display: flex; flex-direction: column;
+      justify-content: space-between; padding: 16px; gap: 12px;
+    }
+    .lb-zoom-stage {
+      position: relative; width: 100%; height: 430px; overflow: hidden;
+      border-radius: 8px; background: #fff; display: flex;
+      align-items: center; justify-content: center; cursor: zoom-in;
+      border: 1px solid #eaeaea;
+    }
+    @media (max-width: 720px) {
+      .lb-zoom-stage { height: 320px; }
+    }
+    #lightboxImg {
+      width: 100%; height: 100%; object-fit: contain; display: block;
+      transition: transform 0.18s ease-out; transform-origin: center center;
+      user-select: none; -webkit-user-drag: none;
+    }
+    .lb-zoom-hint {
+      position: absolute; bottom: 10px; left: 10px;
+      background: rgba(0,0,0,0.55); color: #fff; font-size: 11px;
+      padding: 4px 9px; border-radius: 20px; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .lb-zoom-stage.is-zooming .lb-zoom-hint { opacity: 0; }
+    .lb-counter {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(0,0,0,0.6); color: #fff; font-size: 12px;
+      padding: 3px 10px; border-radius: 20px; pointer-events: none;
+    }
+    .lb-nav-btn {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      background: rgba(255,255,255,0.9); color: #111; border: 1px solid #ddd;
+      width: 36px; height: 36px; border-radius: 50%; font-size: 18px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18); z-index: 3;
+    }
+    .lb-nav-btn:hover { background: #111; color: #fff; }
+    #lbPrevBtn { left: 10px; }
+    #lbNextBtn { right: 10px; }
+    .lb-thumbs {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+    .lb-thumb-btn {
+      width: 64px; height: 64px; flex: 0 0 64px; border-radius: 6px;
+      overflow: hidden; border: 2px solid transparent; padding: 0;
+      cursor: pointer; background: #fff; opacity: 0.65; transition: all 0.15s;
+    }
+    .lb-thumb-btn:hover { opacity: 0.95; }
+    .lb-thumb-btn.active {
+      border-color: #c0392b; opacity: 1; box-shadow: 0 0 0 2px rgba(192,57,43,0.2);
+    }
+    .lb-thumb-btn img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 function ensureLightboxExists() {
+  injectLightboxStyles();
   let modal = document.getElementById('productLightbox');
   if (modal) return modal;
 
   modal = document.createElement('div');
   modal.id = 'productLightbox';
-  modal.style.cssText = `
-    display: none; position: fixed; inset: 0; z-index: 9999;
-    background: rgba(0, 0, 0, 0.82); align-items: center; justify-content: center;
-    padding: 20px;
-  `;
   modal.innerHTML = `
-    <div id="lightboxCard" style="background: #fff; color: #111; max-width: 780px; width: 100%; border-radius: 12px; overflow: hidden; position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); box-shadow: 0 20px 50px rgba(0,0,0,0.4);">
-      <button id="lightboxClose" aria-label="Đóng" style="position: absolute; top: 10px; right: 14px; background: rgba(0,0,0,0.6); color: #fff; border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 20px; cursor: pointer; z-index: 2;">&times;</button>
-      <div style="background: #f5f5f5; display: flex; align-items: center; justify-content: center; max-height: 80vh;">
-        <img id="lightboxImg" src="" alt="" style="width: 100%; height: 100%; max-height: 520px; object-fit: contain; display: block;">
+    <div id="lightboxCard">
+      <button id="lightboxClose" aria-label="Đóng" style="position: absolute; top: 12px; right: 14px; background: rgba(0,0,0,0.65); color: #fff; border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 20px; cursor: pointer; z-index: 5;">&times;</button>
+
+      <div class="lb-media-col">
+        <div class="lb-zoom-stage" id="lbZoomStage">
+          <span class="lb-counter" id="lbCounter">1 / 1</span>
+          <button type="button" class="lb-nav-btn" id="lbPrevBtn" aria-label="Ảnh trước">&#10094;</button>
+          <img id="lightboxImg" src="" alt="">
+          <button type="button" class="lb-nav-btn" id="lbNextBtn" aria-label="Ảnh kế">&#10095;</button>
+          <span class="lb-zoom-hint">🔍 Rê chuột lên ảnh để phóng to</span>
+        </div>
+        <div class="lb-thumbs" id="lbThumbs"></div>
       </div>
+
       <div style="padding: 28px 24px; display: flex; flex-direction: column; justify-content: center; gap: 12px;">
         <span id="lightboxCategory" style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #666;"></span>
         <h2 id="lightboxTitle" style="margin: 0; font-size: 24px; line-height: 1.3;"></h2>
@@ -165,22 +287,130 @@ function ensureLightboxExists() {
   `;
   document.body.appendChild(modal);
 
-  const closeModal = () => { modal.style.display = 'none'; document.body.style.overflow = ''; };
+  // Thiết lập hiệu ứng Hover Zoom theo tọa độ chuột
+  const zoomStage = modal.querySelector('#lbZoomStage');
+  const mainImg = modal.querySelector('#lightboxImg');
+  const ZOOM_SCALE = 2.2;
+
+  const resetZoom = () => {
+    zoomStage.classList.remove('is-zooming');
+    mainImg.style.transform = 'scale(1)';
+    mainImg.style.transformOrigin = 'center center';
+  };
+
+  zoomStage.addEventListener('mousemove', (e) => {
+    // Không kích hoạt zoom khi người dùng đang rê chuột lên nút chuyển ảnh trái/phải
+    if (e.target.closest('.lb-nav-btn')) {
+      resetZoom();
+      return;
+    }
+    const rect = zoomStage.getBoundingClientRect();
+    const xPercent = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPercent = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+
+    zoomStage.classList.add('is-zooming');
+    mainImg.style.transformOrigin = `${xPercent}% ${yPercent}%`;
+    mainImg.style.transform = `scale(${ZOOM_SCALE})`;
+  });
+
+  zoomStage.addEventListener('mouseleave', resetZoom);
+
+  // Nút chuyển ảnh Trái / Phải
+  modal.querySelector('#lbPrevBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    resetZoom();
+    setActiveGalleryImage(currentImageIndex - 1);
+  });
+
+  modal.querySelector('#lbNextBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    resetZoom();
+    setActiveGalleryImage(currentImageIndex + 1);
+  });
+
+  // Đóng Modal & Hỗ trợ phím mũi tên Trái/Phải/Escape
+  const closeModal = () => {
+    resetZoom();
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+  };
+
   modal.querySelector('#lightboxClose').addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (modal.style.display !== 'flex') return;
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'ArrowLeft') setActiveGalleryImage(currentImageIndex - 1);
+    if (e.key === 'ArrowRight') setActiveGalleryImage(currentImageIndex + 1);
+  });
 
   return modal;
 }
 
+/* Chuyển đổi ảnh đang hiển thị trong Lightbox */
+function setActiveGalleryImage(index) {
+  if (!currentGallery.length) return;
+  const total = currentGallery.length;
+  currentImageIndex = ((index % total) + total) % total;
+
+  const modal = document.getElementById('productLightbox');
+  if (!modal) return;
+
+  const mainImg = modal.querySelector('#lightboxImg');
+  // Tải ảnh độ phân giải cao (1600px) từ Cloudinary để khi phóng to 2.2x vẫn sắc nét
+  mainImg.src = optimizeCloudinaryUrl(currentGallery[currentImageIndex], 1600);
+
+  // Cập nhật bộ đếm và ẩn/hiện nút điều hướng nếu chỉ có 1 ảnh
+  const counter = modal.querySelector('#lbCounter');
+  const prevBtn = modal.querySelector('#lbPrevBtn');
+  const nextBtn = modal.querySelector('#lbNextBtn');
+
+  counter.textContent = `${currentImageIndex + 1} / ${total}`;
+  counter.style.display = total > 1 ? 'block' : 'none';
+  prevBtn.style.display = total > 1 ? 'flex' : 'none';
+  nextBtn.style.display = total > 1 ? 'flex' : 'none';
+
+  // Highlight ảnh thumbnail đang được chọn
+  const thumbButtons = modal.querySelectorAll('.lb-thumb-btn');
+  thumbButtons.forEach((btn, idx) => {
+    btn.classList.toggle('active', idx === currentImageIndex);
+  });
+}
+
+/* Mở cửa sổ chi tiết sản phẩm */
 function openLightbox(product) {
   const modal = ensureLightboxExists();
-  modal.querySelector('#lightboxImg').src = optimizeCloudinaryUrl(product.imageUrl, 1200);
+  currentGallery = product.images && product.images.length
+    ? product.images
+    : extractProductImages(product);
+
   modal.querySelector('#lightboxImg').alt = product.name;
   modal.querySelector('#lightboxCategory').textContent = product.category;
   modal.querySelector('#lightboxTitle').textContent = product.name;
   modal.querySelector('#lightboxPrice').textContent = formatCurrency(product.price);
   modal.querySelector('#lightboxDesc').textContent = product.description || 'Sản phẩm chính hãng, chất liệu thoáng mát, phom dáng chuẩn.';
+
+  // Render danh sách ảnh thu nhỏ (thumbnails)
+  const thumbsContainer = modal.querySelector('#lbThumbs');
+  if (currentGallery.length > 1) {
+    thumbsContainer.style.display = 'flex';
+    thumbsContainer.innerHTML = currentGallery.map((imgUrl, idx) => `
+      <button type="button" class="lb-thumb-btn ${idx === 0 ? 'active' : ''}" data-index="${idx}" aria-label="Xem ảnh ${idx + 1}">
+        <img src="${optimizeCloudinaryUrl(imgUrl, 160)}" alt="Ảnh ${idx + 1}">
+      </button>
+    `).join('');
+
+    thumbsContainer.querySelectorAll('.lb-thumb-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setActiveGalleryImage(Number(btn.dataset.index));
+      });
+    });
+  } else {
+    thumbsContainer.style.display = 'none';
+    thumbsContainer.innerHTML = '';
+  }
+
+  setActiveGalleryImage(0);
   modal.style.display = 'flex';
   document.body.style.overflow = 'hidden';
 }

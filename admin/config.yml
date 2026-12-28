@@ -37,7 +37,13 @@ collections:
               - { label: "Tên sản phẩm", name: "name", widget: "string" }
               - { label: "Giá (VNĐ)", name: "price", widget: "number", value_type: "int", min: 0 }
               - { label: "Thể loại", name: "category", widget: "string", hint: "Ví dụ: Áo thun, Quần, Phụ kiện" }
-              - { label: "Ảnh sản phẩm", name: "imageUrl", widget: "image" }
+              - { label: "Ảnh đại diện chính", name: "imageUrl", widget: "image" }
+              - label: "Album ảnh chi tiết (Nhiều ảnh)"
+                name: "gallery"
+                widget: "list"
+                required: false
+                summary: "{{fields.image}}"
+                field: { label: "Hình ảnh", name: "image", widget: "image" }
               - { label: "Video (Tùy chọn)", name: "videoUrl", widget: "file", required: false }
               - { label: "Mô tả", name: "description", widget: "text", required: false }
               - label: "Giới tính"
