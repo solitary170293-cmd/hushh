@@ -11,18 +11,21 @@
 </head>
 <body>
 
-  <!-- HEADER: Menu dọc bên trái - Logo HUSH giữa - Tìm kiếm bên phải -->
+  <!-- HEADER: Menu dọc bên trái - Logo HUSHH giữa - Tìm kiếm bên phải -->
   <header class="site-header">
     <div class="container header-grid">
       <nav class="side-nav" aria-label="Điều hướng chính">
         <a href="#collectionsSection" class="nav-explore">Explore <span class="dot-plus">+</span></a>
         <ul class="nav-links">
           <li><a href="#collectionsSection">Collections</a></li>
+          <li><a href="#men">Nam</a></li>
+          <li><a href="#women">Nữ</a></li>
+          <li><a href="#accessories">Phụ kiện</a></li>
         </ul>
       </nav>
 
       <div class="brand-center">
-        <a href="#" class="brand-pill">HUSH</a>
+        <a href="#" class="brand-pill">HUSHH</a>
       </div>
 
       <div class="header-actions">
@@ -53,7 +56,7 @@
         <!-- Khung Slideshow 3 giây tự động chạy 1 ảnh đầu của mỗi sản phẩm -->
         <div class="hero-showcase-wrap">
           <div id="heroAutoSlideshow" class="hero-slideshow-box">
-            <img src="https://res.cloudinary.com/demo/image/upload/sample.jpg" alt="HUSH Featured" class="hero-img">
+            <img src="https://placehold.co/800x600?text=HUSHH" alt="HUSHH Featured" class="hero-img">
           </div>
         </div>
       </div>
@@ -65,128 +68,8 @@
         </div>
         <div class="hero-meta-right">
           <p class="hero-statement">
-            Mỗi thiết kế của <strong>HUSH</strong> là sự kết hợp hài hòa giữa phom dáng hiện đại, chất liệu chọn lọc và tính ứng dụng cao.
+            Mỗi thiết kế của <strong>HUSHH</strong> là sự kết hợp hài hòa giữa phom dáng hiện đại, chất liệu chọn lọc và tính ứng dụng cao.
           </p>
           <a href="#collectionsSection" class="pink-pill-btn">
             <span>Khám phá ngay</span>
-            <span class="pill-arrow">&rarr;</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- KHỐI HỒNG NEW ARRIVALS (Trượt ngang thẻ vòm kính mờ như video) -->
-  <section class="arrivals-wrapper">
-    <div class="container">
-      <div class="arrivals-panel">
-        <div class="arrivals-tabs">
-          <button type="button" class="arrival-tab" data-tab="choice">Designer's Choice</button>
-          <button type="button" class="arrival-tab active" data-tab="new">NEW ARRIVALS</button>
-          <button type="button" class="arrival-tab" data-tab="best">Bestsellers</button>
-        </div>
-
-        <div class="arrivals-carousel-wrap">
-          <button type="button" class="carousel-arrow prev" id="arrivalPrevBtn" aria-label="Trước">&#8592;</button>
-          <div class="arrivals-track" id="arrivalsTrack">
-            <!-- JS tự động render thẻ vòm sản phẩm tại đây -->
-          </div>
-          <button type="button" class="carousel-arrow next" id="arrivalNextBtn" aria-label="Tiếp">&#8594;</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- KHỐI EDITORIAL STORY & CHỮ HUSH KHỔNG LỒ -->
-  <section class="editorial-section">
-    <div class="container editorial-grid">
-      <div class="editorial-left">
-        <div class="editorial-copy">
-          <h4>Đội ngũ của chúng tôi đặt trọn tâm huyết vào trải nghiệm và cá tính trong từng đường cắt may.</h4>
-          <p>
-            Chúng tôi không ngừng thử nghiệm chất liệu hiện đại cùng kỹ thuật hoàn thiện tỉ mỉ để tạo nên những sản phẩm vừa nổi bật về thị giác vừa thoải mái khi sử dụng hằng ngày.
-          </p>
-          <a href="#collectionsSection" class="soft-pill-btn">
-            <span>Xem toàn bộ sản phẩm</span>
-            <span class="pill-arrow">&rarr;</span>
-          </a>
-        </div>
-
-        <div class="giant-brand-word" aria-hidden="true">HUSH</div>
-      </div>
-
-      <div class="editorial-right" id="editorialCollage">
-        <!-- JS tự động đắp ảnh nghệ thuật từ sản phẩm của shop -->
-      </div>
-    </div>
-  </section>
-
-  <!-- OUR COLLECTIONS: Thanh lọc 3 cột ngang + Lưới sản phẩm -->
-  <main id="collectionsSection" class="collections-main">
-    <div class="container">
-      <div class="collections-header">
-        <h2>Our collections</h2>
-        <span id="productCountLabel" class="count-badge">Đang tải...</span>
-      </div>
-
-      <section class="filter-bar" id="filterBar">
-        <div class="filter-row">
-          <div class="filter-group">
-            <label for="search">Tìm theo tên sản phẩm:</label>
-            <input type="text" id="search" placeholder="Nhập từ khóa tìm kiếm...">
-          </div>
-          <div class="filter-group">
-            <label for="sort">Sắp xếp giá:</label>
-            <select id="sort">
-              <option value="default">Mặc định</option>
-              <option value="price-desc">Cao đến thấp</option>
-              <option value="price-asc">Thấp đến cao</option>
-            </select>
-          </div>
-          <div class="filter-group">
-            <label for="categoryFilter">Thể loại:</label>
-            <select id="categoryFilter">
-              <option value="all">Tất cả</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <section class="products-grid" id="productsGrid">
-        <!-- Danh sách sản phẩm được render bởi scripts/main.js -->
-      </section>
-    </div>
-  </main>
-
-  <!-- FOOTER: Trái (Thương hiệu) - Phải (Liên kết hỗ trợ) -->
-  <footer>
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-brand">
-          <span class="brand-pill">HUSH</span>
-          <p>© 2026 HUSH Fashion Việt. Tất cả quyền được bảo lưu.</p>
-        </div>
-        <ul class="footer-links">
-          <li><a href="#collectionsSection">Hướng dẫn mua hàng</a></li>
-          <li><a href="#collectionsSection">Chính sách trả đổi</a></li>
-          <li><a href="#collectionsSection">Liên hệ chúng tôi</a></li>
-        </ul>
-      </div>
-    </div>
-  </footer>
-
-  <script src="scripts/main.js"></script>
-  <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
-  <script>
-    if (window.netlifyIdentity) {
-      window.netlifyIdentity.on("init", user => {
-        if (!user) {
-          window.netlifyIdentity.on("login", () => {
-            document.location.href = "/admin/";
-          });
-        }
-      });
-    }
-  </script>
-</body>
-</html>
+            <span class

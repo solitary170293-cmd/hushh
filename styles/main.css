@@ -526,7 +526,7 @@ body {
 .giant-brand-word {
   font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
   font-weight: 800;
-  font-size: clamp(68px, 12vw, 152px);
+  font-size: clamp(56px, 9.8vw, 124px);
   line-height: 0.86;
   letter-spacing: -0.03em;
   color: var(--rose-soft);
