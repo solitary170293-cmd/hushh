@@ -52,24 +52,22 @@ collections:
                 search_fields: ["categories.*.name"]
                 value_field: "categories.*.name"
                 display_fields: ["categories.*.name"]
-              - label: "Các Size có sẵn"
+
+              - label: "Các Size có sẵn (Chọn hoặc thêm size)"
                 name: "sizes"
-                widget: "select"
-                multiple: true
+                widget: "list"
                 required: false
                 default: ["S", "M", "L", "XL"]
-                options:
-                  - { label: "S", value: "S" }
-                  - { label: "M", value: "M" }
-                  - { label: "L", value: "L" }
-                  - { label: "XL", value: "XL" }
-                  - { label: "XXL", value: "XXL" }
-                  - { label: "Freesize", value: "Freesize" }
-              - label: "Thông số kích thước / Gợi ý chọn size"
+                hint: "Bấm 'Add Các Size có sẵn +' để thêm từng size (VD: S, M, L, XL, XXL, Freesize, hoặc số 28, 29, 30 cho quần)"
+                field: { label: "Tên Size", name: "size", widget: "string" }
+
+              - label: "Mô tả kích thước / Bảng thông số Size"
                 name: "sizeGuide"
                 widget: "text"
                 required: false
-                hint: "Ví dụ: S (45-53kg) • M (54-62kg) • L (63-70kg) • XL (71-78kg)"
+                default: "Bảng size tham khảo: S (45–53kg) • M (54–62kg) • L (63–70kg) • XL (71–78kg)"
+                hint: "Nhập số đo chiều dài, rộng áo, cân nặng gợi ý... Sẽ hiển thị ngay dưới nút chọn Size ngoài trang chủ."
+
               - { label: "Ảnh đại diện chính", name: "imageUrl", widget: "image" }
               - label: "Album ảnh chi tiết (Nhiều ảnh)"
                 name: "gallery"
@@ -78,7 +76,7 @@ collections:
                 summary: "{{fields.image}}"
                 field: { label: "Hình ảnh", name: "image", widget: "image" }
               - { label: "Video (Tùy chọn)", name: "videoUrl", widget: "file", required: false }
-              - { label: "Mô tả", name: "description", widget: "text", required: false }
+              - { label: "Mô tả chi tiết sản phẩm", name: "description", widget: "text", required: false }
               - label: "Giới tính"
                 name: "gender"
                 widget: "select"

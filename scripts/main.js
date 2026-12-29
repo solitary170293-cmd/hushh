@@ -81,7 +81,11 @@ function extractProductImages(item) {
 /* Chuẩn hóa danh sách Size và gợi ý kích thước cho từng sản phẩm */
 function resolveProductSizes(item) {
   if (Array.isArray(item.sizes) && item.sizes.length > 0) {
-    return item.sizes.map(s => String(s).trim()).filter(Boolean);
+    const parsed = item.sizes
+      .map(s => (typeof s === 'object' && s !== null ? s.size || s.name || '' : String(s)))
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (parsed.length > 0) return parsed;
   }
   if (typeof item.sizes === 'string' && item.sizes.trim()) {
     return item.sizes.split(',').map(s => s.trim()).filter(Boolean);
