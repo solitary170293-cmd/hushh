@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đặt hàng - Hushh Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: #f5f6f8;
+      color: #1f2428;
+      line-height: 1.5;
+    }
+    header {
+      background: #2b3035;
+      color: #fff;
+      padding: 16px 20px;
+    }
+    .header-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .back-link {
+      color: #e2e6ea;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .back-link:hover { color: #fff; text-decoration: underline; }
+
+    .checkout-wrapper {
+      max-width: 1040px;
+      margin: 32px auto;
+      padding: 0 16px 48px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 780px) {
+      .checkout-wrapper { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+    }
+    .card h2 {
+      margin: 0 0 18px;
+      font-size: 20px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 12px;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .required { color: #c0392b; }
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid #cfd4da;
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #c0392b;
+      box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.12);
+    }
+    .submit-btn {
+      width: 100%;
+      background: #c0392b;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .submit-btn:hover { background: #a93226; }
+    .submit-btn:disabled {
+      background: #95a5a6;
+      cursor: not-allowed;
+    }
+
+    .product-summary {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #eee;
+    }
+    .product-summary img {
+      width: 84px;
+      height: 104px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #eee;
+      background: #fafafa;
+    }
+    .summary-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .size-badge {
+      display: inline-block;
+      background: #2b3035;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 6px;
+    }
+    .unit-price {
+      color: #c0392b;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .qty-row, .total-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+    }
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid #ccc;
+      background: #fff;
+      border-radius: 6px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .qty-input {
+      width: 48px;
+      height: 32px;
+      text-align: center;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .total-row {
+      padding-top: 16px;
+      border-top: 1px dashed #ddd;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .total-price { color: #c0392b; font-size: 22px; }
+
+    .error-msg {
+      display: none;
+      background: #fdecea;
+      color: #b02a1d;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+    .success-box {
+      display: none;
+      max-width: 560px;
+      margin: 48px auto;
+      text-align: center;
+      padding: 36px 24px;
+    }
+    .success-icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+    .home-btn {
+      display: inline-block;
+      margin-top: 18px;
+      background: #2b3035;
+      color: #fff;
+      text-decoration: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a href="index.html" class="brand">👗 Hushh Shop</a>
+      <a href="index.html" class="back-link">← Quay lại chọn sản phẩm</a>
+    </div>
+  </header>
+
+  <!-- Khung thông báo khi đặt hàng hoàn tất -->
+  <div id="orderSuccessBox" class="card success-box">
+    <div class="success-icon">✅</div>
+    <h2>Đặt hàng thành công!</h2>
+    <p id="successOrderCode" style="font-weight: 600; color: #c0392b;"></p>
+    <p style="color: #555;">Cảm ơn bạn đã đặt mua tại <strong>Hushh Shop</strong>. Shop đã ghi nhận thông tin và sẽ sớm liên hệ qua số điện thoại của bạn để xác nhận đơn hàng.</p>
+    <a href="index.html" class="home-btn">Tiếp tục xem sản phẩm</a>
+  </div>
+
+  <!-- Khung nhập thông tin người nhận -->
+  <main id="checkoutMain" class="checkout-wrapper">
+    <section class="card">
+      <h2>Thông tin người nhận hàng</h2>
+      <div id="formError" class="error-msg"></div>
+
+      <form id="checkoutForm">
+        <div class="form-group">
+          <label for="fullName">Họ và tên người nhận <span class="required">*</span></label>
+          <input type="text" id="fullName" name="fullName" placeholder="Ví dụ: Nguyễn Văn A" required>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Số điện thoại liên hệ <span class="required">*</span></label>
+          <input type="tel" id="phone" name="phone" placeholder="Ví dụ: 0901234567" required>
+        </div>
+
+        <div class="form-group">
+          <label for="address">Địa chỉ nhận hàng chi tiết <span class="required">*</span></label>
+          <textarea id="address" name="address" rows="3" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố..." required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="note">Ghi chú cho shop (Tùy chọn)</label>
+          <textarea id="note" name="note" rows="2" placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao..."></textarea>
+        </div>
+
+        <button type="submit" id="submitOrderBtn" class="submit-btn">Xác nhận đặt mua</button>
+      </form>
+    </section>
+
+    <aside class="card" id="orderSummaryCard">
+      <h2>Đơn hàng của bạn</h2>
+      <div id="summaryContent">
+        <p style="color:#666;">Đang tải thông tin sản phẩm...</p>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // DÁN ĐƯỜNG LINK WEB APP GOOGLE APPS SCRIPT CỦA BẠN VÀO GIỮA HAI DẤU NGOẶC KÉP DƯỚI ĐÂY:
+    const GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwlQi3A7rM3TwWEJroCNh6o4dymavIkCjphPddf-RNLgUAZAUhJocTOszd0WsWjfaUX/exec";
+
+    let orderItem = null;
+    let quantity = 1;
+
+    function formatVND(amount) {
+      return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(amount) || 0);
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('formError');
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    async function loadSelectedProduct() {
+      const params = new URLSearchParams(window.location.search);
+      const queryId = params.get('id');
+      const querySize = params.get('size');
+
+      // 1. Ưu tiên đọc từ sessionStorage vừa lưu lúc bấm Đặt mua
+      try {
+        const saved = sessionStorage.getItem('checkoutItem');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (!queryId || String(parsed.id) === String(queryId)) {
+            orderItem = parsed;
+            if (querySize) orderItem.size = querySize;
+          }
+        }
+      } catch (e) {}
+
+      // 2. Dự phòng: Tải từ data/products.json nếu người dùng mở lại trang từ đường link
+      if (!orderItem && queryId) {
+        try {
+          const res = await fetch('./data/products.json', { cache: 'no-cache' });
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (data.items || []);
+          const found = list.find(p => String(p.id) === String(queryId));
+          if (found) {
+            orderItem = {
+              id: String(found.id),
+              name: found.name,
+              price: Number(found.price) || 0,
+              imageUrl: found.imageUrl,
+              size: querySize || 'Freesize'
+            };
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      renderSummary();
+    }
+
+    function renderSummary() {
+      const container = document.getElementById('summaryContent');
+      const submitBtn = document.getElementById('submitOrderBtn');
+
+      if (!orderItem) {
+        container.innerHTML = `
+          <p style="color:#c0392b;">Chưa có sản phẩm nào được chọn.</p>
+          <a href="index.html" style="color:#2b3035; font-weight:600;">← Quay lại cửa hàng để chọn sản phẩm</a>
+        `;
+        submitBtn.disabled = true;
+        return;
+      }
+
+      const total = (Number(orderItem.price) || 0) * quantity;
+
+      container.innerHTML = `
+        <div class="product-summary">
+          <img src="${orderItem.imageUrl || 'https://placehold.co/200x260?text=Product'}" alt="${orderItem.name}">
+          <div>
+            <h3 class="summary-title">${orderItem.name}</h3>
+            <span class="size-badge">Size: ${orderItem.size}</span>
+            <div class="unit-price">${formatVND(orderItem.price)}</div>
+          </div>
+        </div>
+
+        <div class="qty-row">
+          <span style="font-weight: 500;">Số lượng:</span>
+          <div class="qty-controls">
+            <button type="button" class="qty-btn" id="decQty">−</button>
+            <input type="text" class="qty-input" id="qtyDisplay" value="${quantity}" readonly>
+            <button type="button" class="qty-btn" id="incQty">+</button>
+          </div>
+        </div>
+
+        <div class="total-row">
+          <span>Tổng tạm tính:</span>
+          <span class="total-price" id="totalDisplay">${formatVND(total)}</span>
+        </div>
+        <p style="font-size: 13px; color: #666; margin: 12px 0 0;">* Shop sẽ gọi xác nhận phí giao hàng và thời gian nhận hàng trực tiếp với bạn.</p>
+      `;
+
+      document.getElementById('decQty').addEventListener('click', () => {
+        if (quantity > 1) {
+          quantity--;
+          renderSummary();
+        }
+      });
+
+      document.getElementById('incQty').addEventListener('click', () => {
+        if (quantity < 50) {
+          quantity++;
+          renderSummary();
+        }
+      });
+    }
+
+    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('formError').style.display = 'none';
+
+      if (!orderItem) {
+        showError('Vui lòng quay lại trang chủ chọn sản phẩm trước khi đặt hàng.');
+        return;
+      }
+
+      if (!GOOGLE_SHEET_WEBHOOK_URL || GOOGLE_SHEET_WEBHOOK_URL.includes('PASTE_YOUR_GOOGLE')) {
+        showError('Shop chưa dán link Google Apps Script vào biến GOOGLE_SHEET_WEBHOOK_URL trong file checkout.html.');
+        return;
+      }
+
+      const fullName = document.getElementById('fullName').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const address = document.getElementById('address').value.trim();
+      const note = document.getElementById('note').value.trim();
+
+      // Kiểm tra định dạng số điện thoại cơ bản (9 - 11 chữ số)
+      const digitsOnly = phone.replace(/[\s.\-()]/g, '');
+      if (!/^(\+84|0)\d{8,10}$/.test(digitsOnly)) {
+        showError('Số điện thoại chưa đúng định dạng (ví dụ: 0901234567).');
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitOrderBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang gửi đơn hàng...';
+
+      const orderCode = 'DH-' + Date.now().toString().slice(-6);
+      const payload = {
+        orderCode,
+        productId: orderItem.id,
+        productName: orderItem.name,
+        size: orderItem.size,
+        quantity,
+        unitPrice: Number(orderItem.price) || 0,
+        totalPrice: (Number(orderItem.price) || 0) * quantity,
+        fullName,
+        phone: digitsOnly,
+        address,
+        note
+      };
+
+      try {
+        // Dùng text/plain để tránh lỗi CORS preflight khi gửi tới Google Apps Script
+        const response = await fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error('HTTP ' + response.status);
+        }
+
+        sessionStorage.removeItem('checkoutItem');
+        document.getElementById('checkoutMain').style.display = 'none';
+        document.getElementById('successOrderCode').textContent = 'Mã đơn hàng: ' + orderCode;
+        document.getElementById('orderSuccessBox').style.display = 'block';
+      } catch (error) {
+        console.error('Lỗi gửi đơn:', error);
+        showError('Không thể gửi đơn hàng lúc này. Vui lòng kiểm tra lại kết nối mạng hoặc đường dẫn Google Sheet Web App.');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Xác nhận đặt mua';
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', loadSelectedProduct);
+  </script>
+</body>
+</html>

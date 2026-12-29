@@ -1,6 +1,6 @@
 /* ==========================================
    MAIN JAVASCRIPT - Complete & Verified
-   Hero 3s Slideshow (1 image/product), Filter, Sort, Gallery & Hover Zoom
+   Hero 3s Slideshow, Filter, Sort, Gallery, Hover Zoom, Size Selector & Checkout
    ========================================== */
 
 let products = [];
@@ -8,19 +8,19 @@ let configuredCategories = [];
 let activeGenderFilter = 'all';
 let currentGallery = [];
 let currentImageIndex = 0;
+let activeLightboxProduct = null;
+let selectedProductSize = '';
 
 // Trạng thái cho Hero Slideshow
 let heroSlides = [];
 let heroCurrentIndex = 0;
 let heroTimer = null;
-const HERO_INTERVAL_MS = 3000; // 3 giây đổi 1 sản phẩm
+const HERO_INTERVAL_MS = 3000;
 
-/* Chuẩn hóa chuỗi tiếng Việt để so sánh chính xác */
 function normalizeText(str) {
   return String(str || '').trim().toLowerCase().normalize('NFC');
 }
 
-/* Tự động dò tìm đúng các ô tìm kiếm và bộ lọc trên trang */
 function getFilterElements() {
   const allSelects = Array.from(document.querySelectorAll('select'));
 
@@ -46,7 +46,6 @@ function getFilterElements() {
   return { searchInput, sortSelect, categorySelect };
 }
 
-/* Tối ưu đường dẫn ảnh Cloudinary */
 function optimizeCloudinaryUrl(url, width = 600) {
   if (!url || typeof url !== 'string') return 'https://placehold.co/800x600?text=No+Image';
   if (!url.includes('res.cloudinary.com') || !url.includes('/upload/')) return url;
@@ -54,13 +53,11 @@ function optimizeCloudinaryUrl(url, width = 600) {
   return url.replace('/upload/', `/upload/f_auto,q_auto,w_${width}/`);
 }
 
-/* Định dạng tiền tệ VNĐ */
 function formatCurrency(amount) {
   const num = Number(amount) || 0;
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num);
 }
 
-/* Gom ảnh chính (imageUrl) và danh sách ảnh phụ (gallery) cho Lightbox */
 function extractProductImages(item) {
   const list = [];
   if (item.imageUrl && typeof item.imageUrl === 'string') {
@@ -81,7 +78,32 @@ function extractProductImages(item) {
     : ['https://placehold.co/800x600?text=No+Image'];
 }
 
-/* ================= HERO AUTO SLIDESHOW (3 GIÂY / 1 HÌNH ĐẦU MỖI SP) ================= */
+/* Chuẩn hóa danh sách Size và gợi ý kích thước cho từng sản phẩm */
+function resolveProductSizes(item) {
+  if (Array.isArray(item.sizes) && item.sizes.length > 0) {
+    return item.sizes.map(s => String(s).trim()).filter(Boolean);
+  }
+  if (typeof item.sizes === 'string' && item.sizes.trim()) {
+    return item.sizes.split(',').map(s => s.trim()).filter(Boolean);
+  }
+  const cat = normalizeText(item.category);
+  if (cat.includes('phụ kiện') || cat.includes('túi')) {
+    return ['Freesize'];
+  }
+  return ['S', 'M', 'L', 'XL'];
+}
+
+function resolveSizeGuide(item, sizes) {
+  if (item.sizeGuide && String(item.sizeGuide).trim()) {
+    return String(item.sizeGuide).trim();
+  }
+  if (sizes.length === 1 && normalizeText(sizes[0]) === 'freesize') {
+    return 'Kích thước: Freesize (Thiết kế dễ phối, phù hợp nhiều vóc dáng)';
+  }
+  return 'Bảng size tham khảo: S (45–53kg) • M (54–62kg) • L (63–70kg) • XL (71–78kg)';
+}
+
+/* ================= HERO AUTO SLIDESHOW ================= */
 function injectHeroSliderStyles() {
   if (document.getElementById('heroSliderCustomStyles')) return;
   const style = document.createElement('style');
@@ -188,7 +210,6 @@ function injectHeroSliderStyles() {
   document.head.appendChild(style);
 }
 
-/* Tìm đúng khung ảnh khu vực Hero trên đầu trang */
 function locateHeroTarget() {
   const grid = document.getElementById('productsGrid') || document.querySelector('.products-grid, #productGrid');
 
@@ -216,7 +237,6 @@ function locateHeroTarget() {
   return { targetImg: null, heroSection, existingSlider: null };
 }
 
-/* Mỗi sản phẩm chỉ lấy đúng 1 tấm hình đại diện đầu tiên */
 function buildHeroSlidesData(productList) {
   if (!Array.isArray(productList)) return [];
 
@@ -361,6 +381,7 @@ async function loadProducts() {
 
     products = rawItems.map((item, idx) => {
       const images = extractProductImages(item);
+      const sizes = resolveProductSizes(item);
       return {
         ...item,
         id: String(item.id ?? idx + 1),
@@ -368,7 +389,9 @@ async function loadProducts() {
         category: (item.category || 'Khác').trim(),
         gender: (item.gender || 'unisex').trim().toLowerCase(),
         imageUrl: images[0],
-        images
+        images,
+        sizes,
+        sizeGuideText: resolveSizeGuide(item, sizes)
       };
     });
 
@@ -539,7 +562,7 @@ function initFilters() {
   });
 }
 
-/* ================= LIGHTBOX GALLERY & HOVER ZOOM ================= */
+/* ================= LIGHTBOX GALLERY, SIZE SELECTOR & ĐẶT MUA ================= */
 function injectLightboxStyles() {
   if (document.getElementById('lightboxCustomStyles')) return;
   const style = document.createElement('style');
@@ -551,9 +574,9 @@ function injectLightboxStyles() {
       padding: 16px;
     }
     #lightboxCard {
-      background: #fff; color: #111; max-width: 920px; width: 100%; max-height: 92vh;
+      background: #fff; color: #111; max-width: 940px; width: 100%; max-height: 92vh;
       border-radius: 12px; overflow-y: auto; position: relative;
-      display: grid; grid-template-columns: minmax(300px, 1.25fr) minmax(260px, 1fr);
+      display: grid; grid-template-columns: minmax(300px, 1.2fr) minmax(280px, 1fr);
       box-shadow: 0 24px 60px rgba(0,0,0,0.45);
     }
     @media (max-width: 720px) {
@@ -615,6 +638,82 @@ function injectLightboxStyles() {
     .lb-thumb-btn img {
       width: 100%; height: 100%; object-fit: cover; display: block;
     }
+
+    /* Khu vực kích thước, chọn Size & nút Đặt mua */
+    .lb-size-block {
+      margin-top: 8px;
+      padding-top: 14px;
+      border-top: 1px solid #eee;
+    }
+    .lb-size-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .lb-size-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .lb-size-btn {
+      min-width: 48px;
+      padding: 8px 14px;
+      border: 1.5px solid #d0d5dd;
+      background: #fff;
+      color: #222;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .lb-size-btn:hover {
+      border-color: #222;
+    }
+    .lb-size-btn.active {
+      background: #222;
+      color: #fff;
+      border-color: #222;
+    }
+    .lb-size-guide {
+      margin-top: 10px;
+      padding: 8px 11px;
+      background: #f8f9fa;
+      border-left: 3px solid #c0392b;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #555;
+      line-height: 1.5;
+    }
+    .lb-size-warning {
+      display: none;
+      color: #c0392b;
+      font-size: 13px;
+      font-weight: 500;
+      margin-top: 6px;
+    }
+    .lb-buy-btn {
+      margin-top: 14px;
+      width: 100%;
+      padding: 14px 20px;
+      background: #c0392b;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .lb-buy-btn:hover {
+      background: #a93226;
+    }
+    .lb-buy-btn:active {
+      transform: scale(0.99);
+    }
   `;
   document.head.appendChild(style);
 }
@@ -641,11 +740,23 @@ function ensureLightboxExists() {
         <div class="lb-thumbs" id="lbThumbs"></div>
       </div>
 
-      <div style="padding: 28px 24px; display: flex; flex-direction: column; justify-content: center; gap: 12px;">
+      <div style="padding: 28px 24px; display: flex; flex-direction: column; justify-content: center; gap: 10px;">
         <span id="lightboxCategory" style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #666;"></span>
         <h2 id="lightboxTitle" style="margin: 0; font-size: 24px; line-height: 1.3;"></h2>
         <div id="lightboxPrice" style="font-size: 22px; font-weight: 700; color: #c0392b;"></div>
-        <p id="lightboxDesc" style="margin: 8px 0 0; color: #444; line-height: 1.6; font-size: 15px;"></p>
+        <p id="lightboxDesc" style="margin: 4px 0 0; color: #444; line-height: 1.6; font-size: 15px;"></p>
+
+        <div class="lb-size-block">
+          <div class="lb-size-header">
+            <span>Chọn kích cỡ (Size):</span>
+            <span id="lbSelectedSizeLabel" style="color: #c0392b;"></span>
+          </div>
+          <div class="lb-size-options" id="lbSizeOptions"></div>
+          <div class="lb-size-warning" id="lbSizeWarning">Vui lòng chọn size trước khi đặt mua!</div>
+          <div class="lb-size-guide" id="lbSizeGuide"></div>
+        </div>
+
+        <button type="button" class="lb-buy-btn" id="lbBuyNowBtn">Đặt mua ngay</button>
       </div>
     </div>
   `;
@@ -687,6 +798,34 @@ function ensureLightboxExists() {
     e.stopPropagation();
     resetZoom();
     setActiveGalleryImage(currentImageIndex + 1);
+  });
+
+  // Sự kiện nút Đặt mua ngay -> chuyển sang checkout.html
+  modal.querySelector('#lbBuyNowBtn').addEventListener('click', () => {
+    if (!activeLightboxProduct) return;
+    if (!selectedProductSize) {
+      modal.querySelector('#lbSizeWarning').style.display = 'block';
+      return;
+    }
+
+    const checkoutPayload = {
+      id: activeLightboxProduct.id,
+      name: activeLightboxProduct.name,
+      price: activeLightboxProduct.price,
+      category: activeLightboxProduct.category,
+      size: selectedProductSize,
+      imageUrl: optimizeCloudinaryUrl(activeLightboxProduct.imageUrl, 400)
+    };
+
+    try {
+      sessionStorage.setItem('checkoutItem', JSON.stringify(checkoutPayload));
+    } catch (e) {}
+
+    const params = new URLSearchParams({
+      id: activeLightboxProduct.id,
+      size: selectedProductSize
+    });
+    window.location.href = `checkout.html?${params.toString()}`;
   });
 
   const closeModal = () => {
@@ -734,6 +873,7 @@ function setActiveGalleryImage(index) {
 
 function openLightbox(product) {
   const modal = ensureLightboxExists();
+  activeLightboxProduct = product;
   currentGallery = product.images && product.images.length
     ? product.images
     : extractProductImages(product);
@@ -744,6 +884,36 @@ function openLightbox(product) {
   modal.querySelector('#lightboxPrice').textContent = formatCurrency(product.price);
   modal.querySelector('#lightboxDesc').textContent = product.description || 'Sản phẩm chính hãng, chất liệu thoáng mát, phom dáng chuẩn.';
 
+  // Render thông tin kích thước & các nút chọn Size
+  const sizes = product.sizes && product.sizes.length ? product.sizes : resolveProductSizes(product);
+  const sizeOptionsEl = modal.querySelector('#lbSizeOptions');
+  const sizeLabelEl = modal.querySelector('#lbSelectedSizeLabel');
+  const sizeWarningEl = modal.querySelector('#lbSizeWarning');
+  const sizeGuideEl = modal.querySelector('#lbSizeGuide');
+
+  sizeWarningEl.style.display = 'none';
+  sizeGuideEl.textContent = product.sizeGuideText || resolveSizeGuide(product, sizes);
+
+  // Tự chọn sẵn nếu chỉ có 1 size (như Freesize), nếu có nhiều size thì để khách chủ động bấm chọn
+  selectedProductSize = sizes.length === 1 ? sizes[0] : '';
+  sizeLabelEl.textContent = selectedProductSize ? `Đã chọn: ${selectedProductSize}` : '';
+
+  sizeOptionsEl.innerHTML = sizes.map(size => `
+    <button type="button" class="lb-size-btn ${size === selectedProductSize ? 'active' : ''}" data-size="${size}">${size}</button>
+  `).join('');
+
+  sizeOptionsEl.querySelectorAll('.lb-size-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedProductSize = btn.dataset.size;
+      sizeLabelEl.textContent = `Đã chọn: ${selectedProductSize}`;
+      sizeWarningEl.style.display = 'none';
+      sizeOptionsEl.querySelectorAll('.lb-size-btn').forEach(b => {
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+
+  // Render thumbnails
   const thumbsContainer = modal.querySelector('#lbThumbs');
   if (currentGallery.length > 1) {
     thumbsContainer.style.display = 'flex';

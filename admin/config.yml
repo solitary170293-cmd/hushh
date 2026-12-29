@@ -52,6 +52,24 @@ collections:
                 search_fields: ["categories.*.name"]
                 value_field: "categories.*.name"
                 display_fields: ["categories.*.name"]
+              - label: "Các Size có sẵn"
+                name: "sizes"
+                widget: "select"
+                multiple: true
+                required: false
+                default: ["S", "M", "L", "XL"]
+                options:
+                  - { label: "S", value: "S" }
+                  - { label: "M", value: "M" }
+                  - { label: "L", value: "L" }
+                  - { label: "XL", value: "XL" }
+                  - { label: "XXL", value: "XXL" }
+                  - { label: "Freesize", value: "Freesize" }
+              - label: "Thông số kích thước / Gợi ý chọn size"
+                name: "sizeGuide"
+                widget: "text"
+                required: false
+                hint: "Ví dụ: S (45-53kg) • M (54-62kg) • L (63-70kg) • XL (71-78kg)"
               - { label: "Ảnh đại diện chính", name: "imageUrl", widget: "image" }
               - label: "Album ảnh chi tiết (Nhiều ảnh)"
                 name: "gallery"
