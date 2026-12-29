@@ -307,3 +307,31 @@ footer {
     margin-bottom: 0;
   }
 }
+
+/* Xếp 3 ô lọc thẳng hàng ngang */
+.filter-bar .container {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.filter-bar .filter-group {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin-bottom: 0 !important;
+}
+
+.filter-bar .filter-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.filter-bar .filter-group input,
+.filter-bar .filter-group select {
+  width: 100%;
+  height: 42px;
+  box-sizing: border-box;
+}
