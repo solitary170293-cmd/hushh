@@ -3,73 +3,101 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HUSHH — Design Your Choice</title>
+  <title>Hushh Shop Quần Áo Nữ - Local Brand</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
-
-  <!-- HEADER: Menu dọc bên trái - Logo HUSHH giữa - Tìm kiếm bên phải -->
-  <header class="site-header">
-    <div class="container header-grid">
-      <nav class="side-nav" aria-label="Điều hướng chính">
-        <a href="#collectionsSection" class="nav-explore">Explore <span class="dot-plus">+</span></a>
+  <header>
+    <div class="container">
+      <nav>
+        <div class="logo">
+          <span>👗</span> Hushh Shop
+        </div>
         <ul class="nav-links">
-          <li><a href="#collectionsSection">Collections</a></li>
-          <li><a href="#men">Nam</a></li>
-          <li><a href="#women">Nữ</a></li>
-          <li><a href="#accessories">Phụ kiện</a></li>
+          <li><a href="#collections">Collections</a></li>
         </ul>
       </nav>
-
-      <div class="brand-center">
-        <a href="#" class="brand-pill">HUSHH</a>
-      </div>
-
-      <div class="header-actions">
-        <button type="button" id="quickSearchBtn" class="icon-search-btn" aria-label="Tìm kiếm sản phẩm" title="Tìm kiếm sản phẩm">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-        </button>
-      </div>
     </div>
   </header>
 
-  <!-- HERO SECTION: Chữ khổng lồ phía sau + Slideshow 3s chính giữa -->
   <section class="hero">
     <div class="container">
-      <div class="hero-stage">
-        <div class="hero-giant-type" aria-hidden="true">
-          <div class="giant-row giant-top">
-            <span class="typewriter-word">DESIGN</span>
-          </div>
-          <div class="giant-row giant-bottom">
-            <span>your</span>
-            <span>choice</span>
-          </div>
-        </div>
+      <div class="hero-content">
+        <h1>Phong cách mới nhất<br>chỉ dành cho bạn</h1>
+        <p>Sưu tầm đồ đẹp nhất từ toàn quốc, chất lượng đỉnh cao</p>
+        <a href="#collections" class="btn-primary">Xem tất cả sản phẩm</a>
+      </div>
+      <div class="hero-image">
+        <!-- Hero image sẽ được inject qua Cloudinary -->
+        <img src="https://res.cloudinary.com/demo/image/upload/sample.jpg" alt="Hero banner" class="hero-img">
+      </div>
+    </div>
+  </section>
 
-        <!-- Khung Slideshow 3 giây tự động chạy 1 ảnh đầu của mỗi sản phẩm -->
-        <div class="hero-showcase-wrap">
-          <div id="heroAutoSlideshow" class="hero-slideshow-box">
-            <img src="https://placehold.co/800x600?text=HUSHH" alt="HUSHH Featured" class="hero-img">
-          </div>
+  <main>
+    <section class="filter-bar" id="filterBar">
+      <div class="container">
+        <div class="filter-group">
+          <label for="search">Tìm theo tên sản phẩm:</label>
+          <input type="text" id="search" placeholder="Nhập từ khóa...">
+        </div>
+        <div class="filter-group">
+          <label for="sort">Sắp xếp giá:</label>
+          <select id="sort">
+            <option value="default">Mặc định</option>
+            <option value="price-desc">Cao đến thấp</option>
+            <option value="price-asc">Thấp đến cao</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Thể loại:</label>
+          <select id="categoryFilter">
+            <option value="all">Tất cả</option>
+            <option value="ao-thun">Áo thun</option>
+            <option value="quan">Quần</option>
+            <option value="ao-khoac">Áo khoác</option>
+            <option value="phukien">Phụ kiện</option>
+          </select>
         </div>
       </div>
+    </section>
 
-      <div class="hero-meta-bar">
-        <div class="hero-meta-left">
-          <p class="meta-muted">Our process.</p>
-          <p class="meta-strong">What we create.</p>
+    <section class="products-grid" id="productsGrid">
+      <!-- Products will be rendered by JavaScript -->
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <span>👗</span> Hushh Shop
+          <p>© 2026 Hushh Shop. Tất cả quyền được bảo lưu.</p>
         </div>
-        <div class="hero-meta-right">
-          <p class="hero-statement">
-            Mỗi thiết kế của <strong>HUSHH</strong> là sự kết hợp hài hòa giữa phom dáng hiện đại, chất liệu chọn lọc và tính ứng dụng cao.
-          </p>
-          <a href="#collectionsSection" class="pink-pill-btn">
-            <span>Khám phá ngay</span>
-            <span class
+        <ul class="footer-links">
+          <li><a href="#">Hướng dẫn mua hàng</a></li>
+          <li><a href="#">Chính sách trả đổi</a></li>
+          <li><a href="#">Liên hệ chúng tôi</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="scripts/main.js"></script>
+<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+<script>
+  if (window.netlifyIdentity) {
+    window.netlifyIdentity.on("init", user => {
+      if (!user) {
+        window.netlifyIdentity.on("login", () => {
+          document.location.href = "/admin/";
+        });
+      }
+    });
+  }
+</script>
+</body>
+</html>
