@@ -335,3 +335,37 @@ footer {
   height: 42px;
   box-sizing: border-box;
 }
+
+/* Footer: brand bên trái, links bên phải */
+footer .footer-content {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+footer .footer-brand {
+  margin-right: auto;
+}
+
+footer .footer-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  footer .footer-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  footer .footer-links {
+    align-items: flex-start;
+  }
+}
